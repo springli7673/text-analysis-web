@@ -1,0 +1,6 @@
+streamlit
+pyecharts
+jieba
+requests
+beautifulsoup4
+pandas
