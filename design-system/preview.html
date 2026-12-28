@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>文章词频分析 · 设计规范验证页</title>
+  <!-- 唯一允许引入的样式来源：Design Tokens -->
+  <link rel="stylesheet" href="./tokens.css">
+  <style>
+    /* ===== 基础重置：全部取 token，不出现硬编码尺寸 ===== */
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      font-family: var(--font-family);
+      font-size: var(--font-size-sm);
+      line-height: var(--line-height-sm);
+      color: var(--color-text);
+      background: var(--color-bg-layout);
+      -webkit-font-smoothing: antialiased;
+    }
+    h1, h2, h3, p { margin: 0; }
+    .nowrap { white-space: nowrap; }
+    a { color: var(--color-link); text-decoration: none; }
+
+    /* ===== 顶栏 64px ===== */
+    .app-header {
+      height: var(--layout-header-height);
+      background: var(--color-bg-container);
+      border-bottom: 1px solid var(--color-border-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 var(--content-padding);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    .brand { display: flex; align-items: center; gap: var(--gap-inline-sm); }
+    .brand-logo {
+      width: var(--avatar); height: var(--avatar);
+      border-radius: var(--radius-md);
+      background: var(--color-primary);
+      color: var(--color-text-inverse);
+      display: flex; align-items: center; justify-content: center;
+      font-size: var(--font-size-md);
+      font-weight: var(--font-weight-semibold);
+    }
+    .brand-name { font-size: var(--font-size-md); font-weight: var(--font-weight-semibold); }
+    .top-nav { display: flex; align-items: center; gap: var(--gap-section); }
+    .top-nav a {
+      color: var(--color-text-secondary);
+      padding: var(--space-2) 0;
+      border-bottom: 2px solid transparent;
+    }
+    .top-nav a.is-active {
+      color: var(--color-primary);
+      border-bottom-color: var(--color-primary);
+      font-weight: var(--font-weight-medium);
+    }
+    .user-chip { display: flex; align-items: center; gap: var(--gap-inline-sm); }
+    .avatar {
+      width: var(--avatar); height: var(--avatar);
+      border-radius: var(--radius-full);
+      background: var(--color-primary-bg);
+      color: var(--color-primary);
+      display: flex; align-items: center; justify-content: center;
+      font-size: var(--font-size-xs);
+      font-weight: var(--font-weight-medium);
+    }
+    .user-chip span { color: var(--color-text-secondary); font-size: var(--font-size-xs); }
+
+    /* ===== 页面容器：最大宽 1200 居中，内边距 24 ===== */
+    .page {
+      max-width: var(--content-max-width);
+      margin: 0 auto;
+      padding: var(--space-6) var(--content-padding) var(--space-9);
+      display: flex;
+      flex-direction: column;
+      gap: var(--gap-section);
+    }
+
+    /* ===== 页面标题区 ===== */
+    .page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--gap-group); }
+    .page-head h1 {
+      font-size: var(--font-size-xl);
+      line-height: var(--line-height-xl);
+      font-weight: var(--font-weight-semibold);
+    }
+    .page-head p {
+      margin-top: var(--space-1);
+      font-size: var(--font-size-sm);
+      color: var(--color-text-secondary);
+    }
+    .head-actions { display: flex; gap: var(--gap-inline-sm); flex-shrink: 0; }
+
+    /* ===== 按钮 ===== */
+    .btn {
+      height: var(--control-height);
+      padding: 0 var(--control-padding-inline);
+      border-radius: var(--radius-md);
+      border: 1px solid var(--color-border);
+      background: var(--color-bg-container);
+      color: var(--color-text);
+      font-family: inherit;
+      font-size: var(--font-size-sm);
+      line-height: 1;
+      cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center;
+      gap: var(--gap-inline-xs);
+      transition: all var(--motion-duration) var(--motion-ease);
+    }
+    .btn:hover { color: var(--color-primary); border-color: var(--color-primary); }
+    .btn:focus-visible { outline: none; box-shadow: var(--shadow-focus); }
+    .btn-primary {
+      background: var(--color-primary);
+      border-color: var(--color-primary);
+      color: var(--color-text-inverse);
+    }
+    .btn-primary:hover { background: var(--color-primary-hover); border-color: var(--color-primary-hover); color: var(--color-text-inverse); }
+    .btn-lg { height: var(--control-height-lg); font-size: var(--font-size-md); }
+
+    /* ===== 提示条 ===== */
+    .alert {
+      display: flex; align-items: center; gap: var(--gap-inline-sm);
+      padding: var(--space-2) var(--space-4);
+      border-radius: var(--radius-lg);
+      background: var(--color-success-bg);
+      border: 1px solid var(--color-success);
+      font-size: var(--font-size-sm);
+    }
+    .alert-dot {
+      width: var(--space-2); height: var(--space-2);
+      border-radius: var(--radius-full);
+      background: var(--color-success);
+      flex-shrink: 0;
+    }
+
+    /* ===== 24 栅格系统 ===== */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(var(--grid-columns), minmax(0, 1fr));
+      gap: var(--grid-gutter);
+    }
+    .col-6 { grid-column: span 6; }
+    .col-8 { grid-column: span 8; }
+    .col-12 { grid-column: span 12; }
+    .col-16 { grid-column: span 16; }
+    .col-24 { grid-column: span 24; }
+
+    /* ===== 卡片 ===== */
+    .card {
+      background: var(--color-bg-container);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-card);
+      padding: var(--padding-card);
+      display: flex;
+      flex-direction: column;
+      gap: var(--gap-group);
+    }
+    .card-title {
+      font-size: var(--font-size-md);
+      line-height: var(--line-height-md);
+      font-weight: var(--font-weight-semibold);
+    }
+    .card-sub {
+      font-size: var(--font-size-xs);
+      color: var(--color-text-tertiary);
+    }
+
+    /* ===== KPI 卡片 ===== */
+    .kpi-label { font-size: var(--font-size-xs); color: var(--color-text-secondary); }
+    .kpi-value {
+      font-size: var(--font-size-2xl);
+      line-height: var(--line-height-2xl);
+      font-weight: var(--font-weight-semibold);
+      font-variant-numeric: tabular-nums;
+    }
+    .kpi-trend { font-size: var(--font-size-xs); color: var(--color-success); }
+    .kpi-trend.is-neutral { color: var(--color-text-tertiary); }
+
+    /* ===== 表格 ===== */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: var(--font-size-sm); }
+    th, td {
+      text-align: left;
+      padding: var(--table-row-padding-block) var(--table-row-padding-inline);
+      border-bottom: 1px solid var(--color-border-secondary);
+      white-space: nowrap;
+    }
+    thead th {
+      background: var(--table-header-bg);
+      color: var(--color-text-secondary);
+      font-weight: var(--font-weight-medium);
+      font-size: var(--font-size-xs);
+    }
+    tbody tr:last-child td { border-bottom: none; }
+    td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+    .rank-badge {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: var(--avatar-sm); height: var(--avatar-sm);
+      border-radius: var(--radius-full);
+      background: var(--color-bg-fill);
+      font-size: var(--font-size-xs);
+      color: var(--color-text-secondary);
+    }
+    .rank-badge.is-top { background: var(--color-primary-bg); color: var(--color-primary); font-weight: var(--font-weight-medium); }
+
+    /* ===== 标签 ===== */
+    .tag {
+      display: inline-flex; align-items: center;
+      height: var(--control-height-sm);
+      padding: 0 var(--space-2);
+      border-radius: var(--radius-sm);
+      background: var(--color-primary-bg);
+      color: var(--color-primary);
+      font-size: var(--font-size-xs);
+    }
+
+    /* ===== 表单区 ===== */
+    .field { display: flex; flex-direction: column; gap: var(--space-2); }
+    .field label { font-size: var(--font-size-xs); color: var(--color-text-secondary); }
+    .input, .select {
+      height: var(--control-height);
+      width: 100%;
+      padding: 0 var(--space-3);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-md);
+      font-family: inherit;
+      font-size: var(--font-size-sm);
+      color: var(--color-text);
+      background: var(--color-bg-container);
+    }
+    .input::placeholder { color: var(--color-text-disabled); }
+    .input:focus, .select:focus {
+      outline: none;
+      border-color: var(--color-primary);
+      box-shadow: var(--shadow-focus);
+    }
+    .form-actions { display: flex; gap: var(--gap-inline-sm); margin-top: var(--space-2); }
+
+    /* ===== Tokens 展示区 ===== */
+    .swatches { display: flex; flex-wrap: wrap; gap: var(--gap-group); }
+    .swatch { display: flex; flex-direction: column; gap: var(--space-2); width: 120px; }
+    .swatch-chip {
+      height: var(--space-8);
+      border-radius: var(--radius-md);
+      border: 1px solid var(--color-border-secondary);
+    }
+    .swatch-name { font-size: var(--font-size-xs); color: var(--color-text-secondary); }
+    .space-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--gap-group); }
+    .space-item { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); }
+    .space-bar { background: var(--color-primary); border-radius: var(--radius-xs); width: var(--space-1); }
+    .space-item span { font-size: var(--font-size-xs); color: var(--color-text-tertiary); }
+    .type-row { display: flex; flex-direction: column; gap: var(--space-2); }
+    .type-row .t1 { font-size: var(--font-size-3xl); line-height: var(--line-height-3xl); font-weight: var(--font-weight-semibold); }
+    .type-row .t2 { font-size: var(--font-size-2xl); line-height: var(--line-height-2xl); font-weight: var(--font-weight-semibold); }
+    .type-row .t3 { font-size: var(--font-size-xl); line-height: var(--line-height-xl); font-weight: var(--font-weight-semibold); }
+    .type-row .t4 { font-size: var(--font-size-md); line-height: var(--line-height-md); font-weight: var(--font-weight-medium); }
+    .type-row .t5 { font-size: var(--font-size-sm); line-height: var(--line-height-sm); }
+    .type-row .t6 { font-size: var(--font-size-xs); line-height: var(--line-height-xs); color: var(--color-text-tertiary); }
+
+    /* ===== 页脚 ===== */
+    .app-footer {
+      text-align: center;
+      padding: var(--space-6) 0;
+      color: var(--color-text-tertiary);
+      font-size: var(--font-size-xs);
+    }
+
+    /* ===== 响应式：断点与 DESIGN.md 一致（媒体查询只能写字面量 px） ===== */
+    @media (max-width: 1199px) {
+      /* lg 及以下：KPI 2 列，主区域上下堆叠 */
+      .col-6 { grid-column: span 12; }
+      .col-16, .col-8 { grid-column: span 24; }
+      .grid { gap: var(--grid-gutter-md); }
+    }
+    @media (max-width: 991px) {
+      .top-nav { display: none; }
+    }
+    @media (max-width: 767px) {
+      .page { padding: var(--space-4) var(--content-padding-mobile) var(--space-7); gap: var(--gap-group); }
+      .app-header { padding: 0 var(--content-padding-mobile); }
+      .grid { gap: var(--grid-gutter-sm); }
+      .card { padding: var(--padding-card-compact); }
+      .page-head { flex-direction: column; align-items: flex-start; }
+      .head-actions { width: 100%; }
+      .head-actions .btn { flex: 1; }
+    }
+    @media (max-width: 575px) {
+      /* xs：KPI 单列，控件高度放大到 40，便于触摸 */
+      .col-6 { grid-column: span 24; }
+      .grid { gap: var(--grid-gutter-xs); }
+      .btn { height: var(--control-height-lg); width: 100%; }
+      .form-actions { flex-direction: column; }
+      /* 移动端表格：缩小列内边距，4 列完整放进卡片，不再横向裁切 */
+      .table-wrap table { min-width: 0; }
+      th, td { padding: var(--table-row-padding-block) var(--space-2); }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 顶栏 -->
+  <header class="app-header">
+    <div class="brand">
+      <div class="brand-logo">频</div>
+      <span class="brand-name">文章词频分析</span>
+    </div>
+    <nav class="top-nav">
+      <a href="#" class="is-active">概览</a>
+      <a href="#">数据抓取</a>
+      <a href="#">图表</a>
+      <a href="#">词表</a>
+    </nav>
+    <div class="user-chip">
+      <div class="avatar">李</div>
+      <span>已登录</span>
+    </div>
+  </header>
+
+  <main class="page">
+    <!-- 页面标题区 -->
+    <section class="page-head">
+      <div>
+        <h1>词频分析概览</h1>
+        <p>数据来源：https://www.hbnu.edu.cn/ · 最近更新 <span class="nowrap">2026-12-28</span></p>
+      </div>
+      <div class="head-actions">
+        <button class="btn">重新抓取</button>
+        <button class="btn btn-primary">导出词表</button>
+      </div>
+    </section>
+
+    <!-- 状态提示 -->
+    <div class="alert">
+      <span class="alert-dot"></span>
+      <span>已抓取网页并完成分词：共统计到 388 个不同词汇，过滤低频词阈值 1。</span>
+    </div>
+
+    <!-- KPI：24 栅格，4 × col-6 -->
+    <section class="grid" aria-label="核心指标">
+      <div class="col-6 card">
+        <span class="kpi-label">不同词汇数</span>
+        <span class="kpi-value">388</span>
+        <span class="kpi-trend">较上次 +12</span>
+      </div>
+      <div class="col-6 card">
+        <span class="kpi-label">最高词频</span>
+        <span class="kpi-value">21</span>
+        <span class="kpi-trend is-neutral">词汇：湖北</span>
+      </div>
+      <div class="col-6 card">
+        <span class="kpi-label">参与统计词数</span>
+        <span class="kpi-value">3,345</span>
+        <span class="kpi-trend is-neutral">已过滤停用词</span>
+      </div>
+      <div class="col-6 card">
+        <span class="kpi-label">平均词频</span>
+        <span class="kpi-value">2.4</span>
+        <span class="kpi-trend">分布健康</span>
+      </div>
+    </section>
+
+    <!-- 主区域：左 16 / 右 8 -->
+    <section class="grid" aria-label="词频与筛选">
+      <div class="col-16 card">
+        <div>
+          <h2 class="card-title">词频排名前 20 的词汇</h2>
+          <p class="card-sub">按出现次数降序排列</p>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>排名</th>
+                <th>词汇</th>
+                <th class="num">词频</th>
+                <th>状态</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="rank-badge is-top">1</span></td>
+                <td>湖北</td>
+                <td class="num">21</td>
+                <td><span class="tag">高频</span></td>
+              </tr>
+              <tr>
+                <td><span class="rank-badge is-top">2</span></td>
+                <td>工作</td>
+                <td class="num">20</td>
+                <td><span class="tag">高频</span></td>
+              </tr>
+              <tr>
+                <td><span class="rank-badge">3</span></td>
+                <td>我校</td>
+                <td class="num">17</td>
+                <td><span class="tag">高频</span></td>
+              </tr>
+              <tr>
+                <td><span class="rank-badge">4</span></td>
+                <td>师范大学</td>
+                <td class="num">15</td>
+                <td><span class="tag">高频</span></td>
+              </tr>
+              <tr>
+                <td><span class="rank-badge">5</span></td>
+                <td>召开</td>
+                <td class="num">15</td>
+                <td><span class="tag">高频</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="col-8 card">
+        <div>
+          <h2 class="card-title">抓取与筛选</h2>
+          <p class="card-sub">输入文章 URL 后重新生成词频</p>
+        </div>
+        <div class="field">
+          <label for="url">文章 URL</label>
+          <input id="url" class="input" type="url" value="https://www.hbnu.edu.cn/" placeholder="请输入文章 URL">
+        </div>
+        <div class="field">
+          <label for="chart">图表类型</label>
+          <select id="chart" class="select">
+            <option>词云图</option>
+            <option>柱状图</option>
+            <option>折线图</option>
+          </select>
+        </div>
+        <div class="form-actions">
+          <button class="btn btn-primary btn-lg">开始分析</button>
+          <button class="btn btn-lg">重置</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tokens 展示：颜色 / 间距 / 字号 -->
+    <section class="grid" aria-label="设计令牌">
+      <div class="col-24 card">
+        <div>
+          <h2 class="card-title">Design Tokens 一览</h2>
+          <p class="card-sub">页面中所有间距、颜色、圆角、字号都必须来自 design-system/tokens.css</p>
+        </div>
+
+        <div class="swatches">
+          <div class="swatch"><span class="swatch-chip" style="background: var(--color-primary)"></span><span class="swatch-name">primary #1677ff</span></div>
+          <div class="swatch"><span class="swatch-chip" style="background: var(--color-success)"></span><span class="swatch-name">success #52c41a</span></div>
+          <div class="swatch"><span class="swatch-chip" style="background: var(--color-warning)"></span><span class="swatch-name">warning #faad14</span></div>
+          <div class="swatch"><span class="swatch-chip" style="background: var(--color-error)"></span><span class="swatch-name">error #ff4d4f</span></div>
+          <div class="swatch"><span class="swatch-chip" style="background: var(--color-text)"></span><span class="swatch-name">text 88%</span></div>
+          <div class="swatch"><span class="swatch-chip" style="background: var(--color-text-secondary)"></span><span class="swatch-name">text 65%</span></div>
+        </div>
+
+        <div class="space-row">
+          <div class="space-item"><span class="space-bar" style="height: var(--space-1)"></span><span>4</span></div>
+          <div class="space-item"><span class="space-bar" style="height: var(--space-2)"></span><span>8</span></div>
+          <div class="space-item"><span class="space-bar" style="height: var(--space-3)"></span><span>12</span></div>
+          <div class="space-item"><span class="space-bar" style="height: var(--space-4)"></span><span>16</span></div>
+          <div class="space-item"><span class="space-bar" style="height: var(--space-5)"></span><span>20</span></div>
+          <div class="space-item"><span class="space-bar" style="height: var(--space-6)"></span><span>24</span></div>
+          <div class="space-item"><span class="space-bar" style="height: var(--space-7)"></span><span>32</span></div>
+          <div class="space-item"><span class="space-bar" style="height: var(--space-8)"></span><span>40</span></div>
+        </div>
+
+        <div class="type-row">
+          <span class="t1">38 / 标题一级 38px Semibold</span>
+          <span class="t2">30 / 标题二级 30px Semibold</span>
+          <span class="t3">24 / 标题三级 24px Semibold</span>
+          <span class="t4">16 / 小标题 16px Medium</span>
+          <span class="t5">14 / 正文 14px Regular，默认行高 22px</span>
+          <span class="t6">12 / 辅助说明 12px Regular，颜色 textTertiary</span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="app-footer">设计体系：Ant Design · 统一 Design Tokens：design-system/tokens.css</footer>
+</body>
+</html>

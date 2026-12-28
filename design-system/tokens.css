@@ -1,0 +1,150 @@
+/* ==========================================================================
+   design-system/tokens.css — 本项目唯一 Design Tokens 来源
+   体系：Ant Design（主体系） 4px 基础网格 / 8px 主间距刻度
+   使用：页面引入 <link rel="stylesheet" href="../design-system/tokens.css">
+   规则：页面里禁止硬编码间距/圆角/字号/颜色/组件高度，只能引用下面的变量
+   ========================================================================== */
+
+:root {
+  /* ---------- 1. 间距刻度（4 基数，8 为主节奏） ---------- */
+  --space-0: 0;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 32px;
+  --space-8: 40px;
+  --space-9: 48px;
+  --space-10: 64px;
+  --space-11: 80px;
+
+  /* 语义化间距（优先用这组） */
+  --gap-inline-xs: var(--space-1);   /* 图标与文字 4 */
+  --gap-inline-sm: var(--space-2);   /* 同排控件 8 */
+  --gap-inline-md: var(--space-3);   /* 按钮组 / 表单行内 12 */
+  --gap-component: var(--space-2);   /* 组件内部 8 */
+  --gap-group: var(--space-4);       /* 同组卡片之间 16 */
+  --gap-section: var(--space-6);     /* 区块之间 24 */
+  --gap-page: var(--space-9);        /* 页面大区块之间 48 */
+  --padding-card: var(--space-6);    /* 卡片内边距 24 */
+  --padding-card-compact: var(--space-4); /* 小屏卡片内边距 16 */
+  --padding-control-inline: var(--space-4); /* 控件左右内边距 16 */
+
+  /* ---------- 2. 圆角 ---------- */
+  --radius-xs: 2px;
+  --radius-sm: 4px;
+  --radius-md: 6px;                  /* 控件默认 */
+  --radius-lg: 8px;                  /* 卡片默认 */
+  --radius-full: 9999px;
+
+  /* ---------- 3. 字号 / 行高 / 字重 ---------- */
+  --font-size-xs: 12px;
+  --font-size-sm: 14px;              /* 正文默认 */
+  --font-size-md: 16px;
+  --font-size-lg: 20px;
+  --font-size-xl: 24px;
+  --font-size-2xl: 30px;
+  --font-size-3xl: 38px;
+
+  --line-height-xs: 20px;
+  --line-height-sm: 22px;            /* 正文 14/22 */
+  --line-height-md: 24px;
+  --line-height-lg: 28px;
+  --line-height-xl: 32px;
+  --line-height-2xl: 38px;
+  --line-height-3xl: 46px;
+
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+
+  --font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, "PingFang SC", "Hiragino Sans GB",
+    "Microsoft YaHei", "Noto Sans SC", sans-serif;
+  --font-family-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo,
+    Consolas, monospace;
+
+  /* ---------- 4. 组件尺寸 ---------- */
+  --control-height-sm: 24px;
+  --control-height: 32px;            /* 输入框 / 按钮默认 */
+  --control-height-lg: 40px;         /* 主按钮 / 移动端控件 */
+  --control-height-xl: 48px;
+  --control-padding-inline: 16px;
+  --control-padding-inline-sm: 8px;
+
+  --icon-size: 16px;
+  --avatar-sm: 24px;
+  --avatar: 32px;
+  --avatar-lg: 40px;
+
+  --layout-header-height: 64px;
+  --layout-sider-width: 200px;
+  --layout-sider-collapsed-width: 80px;
+  --content-max-width: 1200px;       /* 内容区最大宽度，居中 */
+  --content-padding: 24px;           /* 内容区内边距（≥768px） */
+  --content-padding-mobile: 16px;    /* 内容区内边距（<576px） */
+
+  --table-row-padding-block: 12px;
+  --table-row-padding-inline: 16px;
+  --table-header-bg: #fafafa;
+
+  --modal-width-sm: 520px;
+  --modal-width-lg: 720px;
+  --drawer-width: 378px;
+
+  /* ---------- 5. 栅格与断点（Ant Design 24 栅格） ---------- */
+  --grid-columns: 24;
+  --grid-gutter: 24px;               /* 桌面默认拦距，推荐 16 + 8n */
+  --grid-gutter-xs: 8px;
+  --grid-gutter-sm: 16px;
+  --grid-gutter-md: 24px;
+  --grid-gutter-lg: 32px;
+
+  /* 断点：下面变量是各档的 min-width，区间见 DESIGN.md */
+  --screen-sm: 576px;
+  --screen-md: 768px;
+  --screen-lg: 992px;
+  --screen-xl: 1200px;
+  --screen-xxl: 1600px;
+  --screen-xxxl: 1920px;
+
+  /* ---------- 6. 颜色（Ant Design v5 浅色主题） ---------- */
+  --color-primary: #1677ff;
+  --color-primary-hover: #4096ff;
+  --color-primary-active: #0958d9;
+  --color-primary-bg: #e6f4ff;
+
+  --color-success: #52c41a;
+  --color-success-bg: #f6ffed;
+  --color-warning: #faad14;
+  --color-warning-bg: #fffbe6;
+  --color-error: #ff4d4f;
+  --color-error-bg: #fff2f0;
+
+  --color-text: rgba(0, 0, 0, 0.88);
+  --color-text-secondary: rgba(0, 0, 0, 0.65);
+  --color-text-tertiary: rgba(0, 0, 0, 0.45);
+  --color-text-disabled: rgba(0, 0, 0, 0.25);
+  --color-text-inverse: #ffffff;
+
+  --color-border: #d9d9d9;
+  --color-border-secondary: #f0f0f0;
+
+  --color-bg-container: #ffffff;
+  --color-bg-elevated: #ffffff;
+  --color-bg-layout: #f5f5f5;
+  --color-bg-fill: #fafafa;
+  --color-link: #1677ff;
+
+  /* ---------- 7. 阴影 / 聚焦环 / 动效 ---------- */
+  --shadow-card: 0 1px 2px 0 rgba(0, 0, 0, 0.03),
+    0 1px 6px -1px rgba(0, 0, 0, 0.02), 0 2px 4px 0 rgba(0, 0, 0, 0.02);
+  --shadow-popup: 0 6px 16px 0 rgba(0, 0, 0, 0.08),
+    0 3px 6px -4px rgba(0, 0, 0, 0.12), 0 9px 28px 8px rgba(0, 0, 0, 0.05);
+  --shadow-focus: 0 0 0 2px rgba(5, 145, 255, 0.1);
+
+  --motion-duration: 0.2s;
+  --motion-ease: cubic-bezier(0.645, 0.045, 0.355, 1);
+}
