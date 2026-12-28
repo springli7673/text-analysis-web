@@ -5,12 +5,12 @@
       -> 侧边栏筛选图型、过滤低频词 -> 词云/柱状图等 9 种图型 + 词频前 20 排名
 """
 
+import html
 import re
 from collections import Counter
 from pathlib import Path
 
 import jieba
-import pandas as pd
 import requests
 import streamlit as st
 from bs4 import BeautifulSoup
@@ -57,6 +57,18 @@ JS_SOURCES = {
     "echarts-wordcloud.min.js": "https://cdn.jsdelivr.net/npm/echarts-wordcloud@2.1.0/dist/echarts-wordcloud.min.js",
 }
 
+# 项目统一 Design Tokens（Ant Design 体系），页面样式全部从这里取变量
+TOKENS_CSS_PATH = BASE_DIR.parent / "design-system" / "tokens.css"
+
+# 图表配色：取 Design Tokens 的文字色与主色色阶，禁止临时写别的颜色
+COLOR_TEXT = "rgba(0, 0, 0, 0.88)"            # --color-text
+COLOR_TEXT_SECONDARY = "rgba(0, 0, 0, 0.65)"  # --color-text-secondary
+COLOR_PRIMARY = "#1677ff"                     # --color-primary
+CHART_PALETTE = [
+    "#1677ff", "#4096ff", "#69b1ff", "#91caff",
+    "#bae0ff", "#0958d9", "#003eb3", "#002c8c",
+]  # 主色 #1677ff 的 Ant Design 蓝色阶（图表多分类时依次使用）
+
 
 # ---------------------------- 1. 抓取网页正文 ----------------------------
 def fetch_article_text(url: str) -> str:
@@ -98,13 +110,37 @@ def load_js(js_name: str) -> str:
     return js_path.read_text(encoding="utf-8")
 
 
-def show_chart(chart, height: int = 580) -> None:
-    """把 pyecharts 图表渲染到 Streamlit 页面中"""
+def chart_title(text: str) -> opts.TitleOpts:
+    """图表标题：统一 16px（对应 DESIGN.md 第 5 节 pyecharts 适配）"""
+    return opts.TitleOpts(
+        title=text,
+        title_textstyle_opts=opts.TextStyleOpts(font_size=16, color=COLOR_TEXT),
+    )
+
+
+def axis_label(rotate: int = 0, interval=None) -> opts.LabelOpts:
+    """坐标轴标签：统一 12px，取次级文字色"""
+    params = {"font_size": 12, "color": COLOR_TEXT_SECONDARY}
+    if rotate:
+        params["rotate"] = rotate
+    if interval is not None:
+        params["interval"] = interval
+    return opts.LabelOpts(**params)
+
+
+def show_chart(chart, height: int = 480) -> None:
+    """把 pyecharts 图表渲染到 Streamlit 页面中（高度只用 480 / 620 两档）"""
     html = chart.render_embed()
     # 把外链 <script src="..."> 替换成内联脚本（内容来自本地缓存文件）
     for js_name in JS_SOURCES:
         pattern = r'<script[^>]*src="[^"]*' + re.escape(js_name) + r'"[^>]*></script>'
         html = re.sub(pattern, lambda _: f"<script>{load_js(js_name)}</script>", html)
+    # 去掉 iframe 默认的 8px 边距，否则图表高度 = iframe 高度时会出现滚动条
+    html = html.replace(
+        "<head>",
+        "<head><style>html,body{margin:0;padding:0;overflow:hidden;}</style>",
+        1,
+    )
     st.iframe(html, height=height)
 
 
@@ -112,21 +148,21 @@ def make_chart(chart_type: str, data: list):
     """根据选择的图型，用 pyecharts 生成对应图表，data 是 [(词, 词频), ...]"""
     names = [w for w, _ in data]
     counts = [c for _, c in data]
-    init = opts.InitOpts(width="100%", height="520px")
+    init = opts.InitOpts(width="100%", height="480px")  # 高度只用 480 / 620 两档
 
     if chart_type == "词云图":
         chart = WordCloud(init_opts=init)
         chart.add("", data, word_size_range=[18, 72], shape="circle")
-        chart.set_global_opts(title_opts=opts.TitleOpts(title="词云图"))
+        chart.set_global_opts(title_opts=chart_title("词云图"))
         return chart
 
     if chart_type == "柱状图":
         chart = Bar(init_opts=init)
         chart.add_xaxis(names)
-        chart.add_yaxis("词频", counts)
+        chart.add_yaxis("词频", counts, color=COLOR_PRIMARY)
         chart.set_global_opts(
-            title_opts=opts.TitleOpts(title="词频柱状图"),
-            xaxis_opts=opts.AxisOpts(axislabel_opts=opts.LabelOpts(rotate=-30)),
+            title_opts=chart_title("词频柱状图"),
+            xaxis_opts=opts.AxisOpts(axislabel_opts=axis_label(rotate=-30)),
             yaxis_opts=opts.AxisOpts(name="词频"),
         )
         return chart
@@ -134,22 +170,22 @@ def make_chart(chart_type: str, data: list):
     if chart_type == "横向条形图":
         chart = Bar(init_opts=opts.InitOpts(width="100%", height="620px"))
         chart.add_xaxis(names)
-        chart.add_yaxis("词频", counts)
+        chart.add_yaxis("词频", counts, color=COLOR_PRIMARY)
         chart.reversal_axis()
         chart.set_global_opts(
-            title_opts=opts.TitleOpts(title="词频横向条形图"),
+            title_opts=chart_title("词频横向条形图"),
             xaxis_opts=opts.AxisOpts(name="词频"),
-            yaxis_opts=opts.AxisOpts(axislabel_opts=opts.LabelOpts(interval=0)),
+            yaxis_opts=opts.AxisOpts(axislabel_opts=axis_label(interval=0)),
         )
         return chart
 
     if chart_type == "折线图":
         chart = Line(init_opts=init)
         chart.add_xaxis(names)
-        chart.add_yaxis("词频", counts, is_smooth=True)
+        chart.add_yaxis("词频", counts, is_smooth=True, color=COLOR_PRIMARY)
         chart.set_global_opts(
-            title_opts=opts.TitleOpts(title="词频折线图"),
-            xaxis_opts=opts.AxisOpts(axislabel_opts=opts.LabelOpts(rotate=-30)),
+            title_opts=chart_title("词频折线图"),
+            xaxis_opts=opts.AxisOpts(axislabel_opts=axis_label(rotate=-30)),
             yaxis_opts=opts.AxisOpts(name="词频"),
         )
         return chart
@@ -160,8 +196,9 @@ def make_chart(chart_type: str, data: list):
             "", data, radius="60%",
             label_opts=opts.LabelOpts(formatter="{b}: {c} ({d}%)"),
         )
+        chart.set_colors(CHART_PALETTE)
         chart.set_global_opts(
-            title_opts=opts.TitleOpts(title="词频占比饼图"),
+            title_opts=chart_title("词频占比饼图"),
             legend_opts=opts.LegendOpts(orient="vertical", pos_left="left"),
         )
         return chart
@@ -172,8 +209,9 @@ def make_chart(chart_type: str, data: list):
             "", data, radius=["45%", "70%"],
             label_opts=opts.LabelOpts(formatter="{b}: {c} ({d}%)"),
         )
+        chart.set_colors(CHART_PALETTE)
         chart.set_global_opts(
-            title_opts=opts.TitleOpts(title="词频占比环形图"),
+            title_opts=chart_title("词频占比环形图"),
             legend_opts=opts.LegendOpts(orient="vertical", pos_left="left"),
         )
         return chart
@@ -184,8 +222,9 @@ def make_chart(chart_type: str, data: list):
             "", data, radius="70%", rosetype="radius",
             label_opts=opts.LabelOpts(formatter="{b}: {c}"),
         )
+        chart.set_colors(CHART_PALETTE)
         chart.set_global_opts(
-            title_opts=opts.TitleOpts(title="词频玫瑰图"),
+            title_opts=chart_title("词频玫瑰图"),
             legend_opts=opts.LegendOpts(orient="vertical", pos_left="left"),
         )
         return chart
@@ -193,9 +232,9 @@ def make_chart(chart_type: str, data: list):
     if chart_type == "散点图":
         chart = Scatter(init_opts=init)
         chart.add_xaxis([str(i) for i in range(1, len(data) + 1)])
-        chart.add_yaxis("词频", counts, symbol_size=14)
+        chart.add_yaxis("词频", counts, symbol_size=14, color=COLOR_PRIMARY)
         chart.set_global_opts(
-            title_opts=opts.TitleOpts(title="词频散点图（按排名）"),
+            title_opts=chart_title("词频散点图（按排名）"),
             xaxis_opts=opts.AxisOpts(type_="category", name="排名"),
             yaxis_opts=opts.AxisOpts(name="词频"),
         )
@@ -204,19 +243,185 @@ def make_chart(chart_type: str, data: list):
     # 剩下的就是漏斗图
     chart = Funnel(init_opts=init)
     chart.add("词频", data, sort_="descending", gap=2, max_=max(counts))
-    chart.set_global_opts(title_opts=opts.TitleOpts(title="词频漏斗图"))
+    chart.set_colors(CHART_PALETTE)
+    chart.set_global_opts(title_opts=chart_title("词频漏斗图"))
     return chart
 
 
-# ---------------------------- 4. 页面主体 ----------------------------
+# ---------------------------- 4. 页面样式（只引用 Design Tokens） ----------------------------
+def inject_design_tokens() -> None:
+    """把项目 Design Tokens 注入 Streamlit，并做少量对齐覆盖（禁止写裸值）"""
+    tokens_css = TOKENS_CSS_PATH.read_text(encoding="utf-8")
+    overrides_css = """
+    /* 字体与内容区：最大宽 1200 居中，内边距 24（移动端 16） */
+    .stApp { font-family: var(--font-family); }
+    [data-testid="stMainBlockContainer"], .block-container {
+        max-width: var(--content-max-width);
+        margin: 0 auto;
+        padding: var(--space-6) var(--content-padding) var(--space-9);
+    }
+    /* 标题层级：H1 24 / H3 20 / 正文 14 / 辅助 12，一屏不超过 3 档字号 */
+    h1 {
+        font-size: var(--font-size-xl) !important;
+        line-height: var(--line-height-xl) !important;
+        font-weight: var(--font-weight-semibold) !important;
+        padding: 0 0 var(--space-2) 0 !important;
+    }
+    h3 {
+        font-size: var(--font-size-lg) !important;
+        line-height: var(--line-height-lg) !important;
+        font-weight: var(--font-weight-medium) !important;
+        margin: var(--space-6) 0 var(--space-3) 0 !important;
+        padding: 0 !important;
+    }
+    [data-testid="stCaptionContainer"], .stCaption {
+        font-size: var(--font-size-xs);
+        line-height: var(--line-height-xs);
+        color: var(--color-text-tertiary);
+    }
+    /* KPI 指标卡：4 列 → 2 列 → 1 列 */
+    .kpi-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: var(--gap-section);
+        margin: var(--space-4) 0 var(--space-2);
+    }
+    .kpi-card {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-1);
+        padding: var(--padding-card);
+        background: var(--color-bg-container);
+        border: 1px solid var(--color-border-secondary);
+        border-radius: var(--radius-lg);
+        box-shadow: var(--shadow-card);
+    }
+    .kpi-label {
+        font-size: var(--font-size-xs);
+        line-height: var(--line-height-xs);
+        color: var(--color-text-secondary);
+    }
+    .kpi-value {
+        font-size: var(--font-size-2xl);
+        line-height: var(--line-height-2xl);
+        font-weight: var(--font-weight-semibold);
+        color: var(--color-text);
+        font-variant-numeric: tabular-nums;
+    }
+    .kpi-sub {
+        font-size: var(--font-size-xs);
+        line-height: var(--line-height-xs);
+        color: var(--color-text-tertiary);
+    }
+    /* 排名表格：卡片容器 + 仅容器内横向滚动，全部取 Design Tokens */
+    .table-card {
+        background: var(--color-bg-container);
+        border: 1px solid var(--color-border-secondary);
+        border-radius: var(--radius-lg);
+        box-shadow: var(--shadow-card);
+        overflow: hidden;
+    }
+    .table-wrap { overflow-x: auto; }
+    .rank-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: var(--font-size-sm);
+        line-height: var(--line-height-sm);
+        color: var(--color-text);
+    }
+    .rank-table th {
+        text-align: left;
+        font-weight: var(--font-weight-medium);
+        color: var(--color-text-secondary);
+        background: var(--table-header-bg);
+        padding: var(--space-3) var(--table-row-padding-inline);
+        border-bottom: 1px solid var(--color-border-secondary);
+        white-space: nowrap;
+    }
+    .rank-table td {
+        padding: var(--table-row-padding-block) var(--table-row-padding-inline);
+        border-bottom: 1px solid var(--color-border-secondary);
+    }
+    .rank-table tbody tr:last-child td { border-bottom: none; }
+    .rank-table tbody tr:hover td { background: var(--color-bg-fill); }
+    .rank-table .num {
+        text-align: right;
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums;
+    }
+    @media (max-width: 1199px) {
+        .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap-group); }
+    }
+    @media (max-width: 575px) {
+        /* 顶部留出 Streamlit 移动端工具栏高度（60px 白底），避免盖住 H1 标题 */
+        [data-testid="stMainBlockContainer"], .block-container {
+            padding: var(--space-9) var(--content-padding-mobile) var(--space-7);
+        }
+        .kpi-grid { grid-template-columns: 1fr; gap: var(--space-3); }
+        .kpi-card { padding: var(--padding-card-compact); }
+        .rank-table th, .rank-table td {
+            padding-left: var(--space-3);
+            padding-right: var(--space-3);
+            font-size: var(--font-size-xs);
+            line-height: var(--line-height-xs);
+        }
+    }
+    """
+    st.markdown(f"<style>{tokens_css}\n{overrides_css}</style>", unsafe_allow_html=True)
+
+
+def render_kpi_cards(counter: Counter) -> None:
+    """核心指标卡：不同词汇数 / 参与统计词数 / 最高词频 / 平均词频"""
+    total = sum(counter.values())
+    top_word, top_freq = counter.most_common(1)[0]
+    avg_freq = round(total / len(counter), 1)
+    cards = [
+        ("不同词汇数", f"{len(counter)}", "已过滤停用词与单字"),
+        ("参与统计词数", f"{total}", "全部词汇出现次数"),
+        ("最高词频", f"{top_freq}", f"最高频词：{top_word}"),
+        ("平均词频", f"{avg_freq}", "出现次数 / 不同词汇数"),
+    ]
+    cards_html = "".join(
+        f'<div class="kpi-card"><span class="kpi-label">{label}</span>'
+        f'<span class="kpi-value">{value}</span>'
+        f'<span class="kpi-sub">{sub}</span></div>'
+        for label, value, sub in cards
+    )
+    st.markdown(f'<div class="kpi-grid">{cards_html}</div>', unsafe_allow_html=True)
+
+
+def render_rank_table(rows: list) -> None:
+    """词频排名表格：数字列右对齐、表头同侧对齐，小屏只在卡片内横向滚动"""
+    body = "".join(
+        f'<tr><td class="num">{i}</td>'
+        f'<td>{html.escape(word)}</td>'
+        f'<td class="num">{count}</td></tr>'
+        for i, (word, count) in enumerate(rows, start=1)
+    )
+    st.markdown(
+        f'<div class="table-card"><div class="table-wrap">'
+        f'<table class="rank-table"><thead><tr>'
+        f'<th class="num">排名</th><th>词汇</th><th class="num">词频</th>'
+        f'</tr></thead><tbody>{body}</tbody></table></div></div>',
+        unsafe_allow_html=True,
+    )
+
+
+# ---------------------------- 5. 页面主体 ----------------------------
 st.set_page_config(page_title="文章词频分析与可视化", page_icon="📊", layout="wide")
-st.title("📊 文章词频分析与可视化")
+inject_design_tokens()
+
+st.title("文章词频分析与可视化")
 st.caption("输入文章 URL → 抓取正文 → jieba 分词统计 → pyecharts 词云与多种图型展示")
 
-# 文本输入框：用户输入文章 URL
-url = st.text_input("请输入文章 URL：", value="https://www.hbnu.edu.cn/")
+# 文本输入区：输入框 + 主按钮同一行（桌面约 18 : 6 分栏，移动端自动换行）
+input_col, btn_col = st.columns([3, 1], vertical_alignment="bottom")
+with input_col:
+    url = st.text_input("请输入文章 URL：", value="https://www.hbnu.edu.cn/")
+with btn_col:
+    start_clicked = st.button("开始抓取并分析", type="primary", width="stretch")
 
-if st.button("开始抓取并分析", type="primary"):
+if start_clicked:
     with st.spinner("正在抓取网页、分词并统计词频..."):
         try:
             article_text = fetch_article_text(url.strip())
@@ -235,6 +440,7 @@ if not counter:
     st.stop()
 
 st.success(f"已抓取：{st.session_state.get('source_url', url)}，共统计到 {len(counter)} 个不同词汇")
+render_kpi_cards(counter)
 
 # 侧边栏：图型筛选 + 低频词过滤
 max_freq = max(counter.values())
@@ -254,15 +460,9 @@ if not filtered:
 
 # 按选择的图型展示过滤后的 Top N 词汇
 chart_data = filtered[:top_n]
-st.subheader(f"📈 {chart_type}（词频 ≥ {min_freq} 的前 {len(chart_data)} 个词）")
-show_chart(make_chart(chart_type, chart_data), height=620 if chart_type == "横向条形图" else 580)
+st.subheader(f"{chart_type}（词频 ≥ {min_freq} 的前 {len(chart_data)} 个词）")
+show_chart(make_chart(chart_type, chart_data), height=620 if chart_type == "横向条形图" else 480)
 
 # 展示词频排名前 20 的词汇
-st.subheader("🏆 词频排名前 20 的词汇")
-top20 = counter.most_common(20)
-rank_df = pd.DataFrame({
-    "排名": range(1, len(top20) + 1),
-    "词汇": [w for w, _ in top20],
-    "词频": [c for _, c in top20],
-})
-st.dataframe(rank_df, hide_index=True, width="stretch")
+st.subheader("词频排名前 20 的词汇")
+render_rank_table(counter.most_common(20))

@@ -177,7 +177,8 @@ Streamlit 的 DOM 不可逐像素控制，但视觉仍需向 token 对齐：
   - `textColor = "#1f1f1f"`（近似 `--color-text`）
   - `font = "sans serif"`
 - `st.selectbox` / `st.slider` 等侧边筛选控件放在 `st.sidebar`，与主内容形成 16+8 式主次关系；标题用 `st.subheader`，说明用 `st.caption`，一个区块只放一个主操作按钮（`type="primary"`）。
-- pyecharts 图表：`InitOpts(width="100%")` 自适应容器；高度只用 320 / 480 / 620 三档；标题字号 16，轴标签字号 12，文字颜色取 `#333` 系；图表配色首选用主色 `#1677ff` 的派生序列；表格 `st.dataframe(width="stretch", hide_index=True)`。
+- pyecharts 图表：`InitOpts(width="100%")` 自适应容器；高度只用 320 / 480 / 620 三档（常规 480、横向条形图 620）；标题字号 16、轴标签字号 12，文字色取 `--color-text` / `--color-text-secondary`；单系列用 `--color-primary`，多分类用主色 `#1677ff` 的蓝色阶（`#1677ff / #4096ff / #69b1ff / #91caff / #bae0ff / #0958d9 / #003eb3 / #002c8c`）；嵌入 Streamlit iframe 时高度与 `InitOpts` 高度一致，并在 HTML 的 `<head>` 加 `html,body{margin:0;padding:0;overflow:hidden;}`，避免 iframe 内出现滚动条。
+- Streamlit 页面接入 token（`三/app.py` 已实现，可复用）：读取 `design-system/tokens.css` 注入 `<style>`，再追加少量只引用 `var(--...)` 的覆盖样式——内容容器 `max-width: var(--content-max-width)` 居中、内边距 `var(--content-padding)`（≤575px 用 `--content-padding-mobile`，且顶部至少 `var(--space-9)`，避开移动端 60px 白底工具栏遮挡 H1）；标题 H1 24 / H3 20 / 正文 14 / 辅助 12；KPI 卡片用 `.kpi-grid`（4 列 → ≤1199 两列 → ≤575 单列、卡片内边距 24 → 16）；排名表格用 `.table-card` + `.rank-table`（表头 `--table-header-bg`、单元格 12×16、数字列右对齐并与表头同侧对齐、小屏只在卡片内横向滚动），不再使用默认 `st.dataframe`（其数字列右对齐而表头左对齐）。
 
 ---
 
