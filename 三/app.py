@@ -255,10 +255,12 @@ def inject_design_tokens() -> None:
     overrides_css = """
     /* 字体与内容区：最大宽 1200 居中，内边距 24（移动端 16） */
     .stApp { font-family: var(--font-family); }
+    /* Streamlit Cloud 顶栏是白底（本地是透明），顶部留出 64px 避免盖住 H1 标题 */
+    [data-testid="stHeader"] { background: transparent !important; }
     [data-testid="stMainBlockContainer"], .block-container {
         max-width: var(--content-max-width);
         margin: 0 auto;
-        padding: var(--space-6) var(--content-padding) var(--space-9);
+        padding: var(--space-10) var(--content-padding) var(--space-9);
     }
     /* 标题层级：H1 24 / H3 20 / 正文 14 / 辅助 12，一屏不超过 3 档字号 */
     h1 {
@@ -355,6 +357,7 @@ def inject_design_tokens() -> None:
     @media (max-width: 575px) {
         /* 顶部留出 Streamlit 移动端工具栏高度（60px 白底），避免盖住 H1 标题 */
         [data-testid="stMainBlockContainer"], .block-container {
+            /* 顶部留出 Streamlit 移动端工具栏高度（60px），避免盖住 H1 标题 */
             padding: var(--space-9) var(--content-padding-mobile) var(--space-7);
         }
         .kpi-grid { grid-template-columns: 1fr; gap: var(--space-3); }

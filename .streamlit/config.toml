@@ -1,0 +1,11 @@
+# Streamlit 主题对齐 design-system/tokens.css（Ant Design 浅色主题）
+[theme]
+base = "light"
+primaryColor = "#1677ff"              # --color-primary
+backgroundColor = "#ffffff"           # --color-bg-container
+secondaryBackgroundColor = "#f5f5f5"  # --color-bg-layout
+textColor = "#1f1f1f"                 # 近似 --color-text (rgba(0,0,0,0.88))
+font = "sans serif"
+
+[client]
+toolbarMode = "minimal"
