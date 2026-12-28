@@ -193,39 +193,39 @@ def make_chart(chart_type: str, data: list):
     if chart_type == "饼图":
         chart = Pie(init_opts=init)
         chart.add(
-            "", data, radius="60%",
+            "", data, radius="60%", center=["50%", "42%"],
             label_opts=opts.LabelOpts(formatter="{b}: {c} ({d}%)"),
         )
         chart.set_colors(CHART_PALETTE)
         chart.set_global_opts(
             title_opts=chart_title("词频占比饼图"),
-            legend_opts=opts.LegendOpts(orient="vertical", pos_left="left"),
+            legend_opts=opts.LegendOpts(is_show=False),  # 扇区标签已含词与数值，不重复显示图例
         )
         return chart
 
     if chart_type == "环形图":
         chart = Pie(init_opts=init)
         chart.add(
-            "", data, radius=["45%", "70%"],
+            "", data, radius=["45%", "70%"], center=["50%", "42%"],
             label_opts=opts.LabelOpts(formatter="{b}: {c} ({d}%)"),
         )
         chart.set_colors(CHART_PALETTE)
         chart.set_global_opts(
             title_opts=chart_title("词频占比环形图"),
-            legend_opts=opts.LegendOpts(orient="vertical", pos_left="left"),
+            legend_opts=opts.LegendOpts(is_show=False),
         )
         return chart
 
     if chart_type == "玫瑰图":
         chart = Pie(init_opts=init)
         chart.add(
-            "", data, radius="70%", rosetype="radius",
+            "", data, radius="70%", center=["50%", "42%"], rosetype="radius",
             label_opts=opts.LabelOpts(formatter="{b}: {c}"),
         )
         chart.set_colors(CHART_PALETTE)
         chart.set_global_opts(
             title_opts=chart_title("词频玫瑰图"),
-            legend_opts=opts.LegendOpts(orient="vertical", pos_left="left"),
+            legend_opts=opts.LegendOpts(is_show=False),
         )
         return chart
 
